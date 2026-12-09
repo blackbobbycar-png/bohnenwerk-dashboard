@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertriebs-Dashboard · BohnenWerk GmbH</title>
+<style>
+/* ===== 1. Farben an einer Stelle (dieselben wie auf der Startseite) ===== */
+:root{
+  --ink:#12261A; --ink2:#3A4F41; --dim:#6B8073;
+  --brand:#1F5E3B; --accent:#2F9E6A; --mint:#DDF3E6;
+  --line:#D6E8DC; --wash:#F2F8F4;
+  --won:#2F9E6A; --lost:#A9B5AD; --warn:#B4462E; --warn-t:#FBEAE5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:var(--ink2);line-height:1.5}
+.w{max-width:1000px;margin:0 auto;padding:24px 18px 48px}
+
+/* ===== 2. Kopfzeile ===== */
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.firma{font-weight:800;color:var(--ink);letter-spacing:.02em}
+.firma small{display:block;font-weight:600;color:var(--dim);font-size:12px;letter-spacing:.04em}
+.zurueck{margin-left:auto;font-size:13px;font-weight:700;color:var(--brand);text-decoration:none;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px}
+.zurueck:hover{background:var(--mint);border-color:var(--accent)}
+h1{font-size:clamp(1.6rem,4.5vw,2.3rem);color:var(--brand);letter-spacing:-.02em;margin:28px 0 6px;line-height:1.1}
+.stand{display:inline-flex;align-items:center;gap:7px;background:var(--mint);color:var(--brand);font-weight:700;font-size:14px;border-radius:999px;padding:5px 13px}
+.stand .punkt{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+/* ===== 3. Die drei Kennzahl-Kacheln ===== */
+.kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0 30px}
+.kachel{border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:var(--wash);position:relative;overflow:hidden}
+.kachel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--brand)}
+.kachel .lab{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.kachel .zahl{font-size:clamp(2rem,6vw,2.7rem);font-weight:850;color:var(--ink);line-height:1.1;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kachel .hint{font-size:13px;color:var(--dim)}
+
+/* ===== 4. Balken je Status ===== */
+.box{border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.box h2{font-size:1.1rem;color:var(--ink);margin-bottom:4px}
+.box .unter{font-size:13px;color:var(--dim);margin-bottom:14px}
+.zeile{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--wash)}
+.zeile:first-of-type{border-top:0}
+.zeile .name{font-weight:700;color:var(--ink);font-size:14px}
+.zeile .name em{display:block;font-style:normal;font-weight:600;font-size:11px;color:var(--dim);letter-spacing:.05em;text-transform:uppercase}
+.spur{height:14px;border-radius:999px;background:var(--wash);overflow:hidden}
+.balken{height:100%;border-radius:999px;background:var(--brand);width:0;transition:width .8s ease}
+.zeile.gewonnen .balken{background:var(--won)}
+.zeile.verloren .balken{background:var(--lost)}
+.zeile .werte{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.zeile .werte b{color:var(--ink)}
+.legende{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--dim)}
+.legende span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+
+/* ===== 5. Fehlermeldung ===== */
+.fehler{display:none;border:1.5px solid var(--warn);background:var(--warn-t);color:var(--warn);border-radius:14px;padding:14px 16px;margin:24px 0;font-size:15px}
+.fehler b{display:block;margin-bottom:4px}
+
+footer{border-top:1px solid var(--line);margin-top:30px;padding-top:12px;font-size:12px;color:var(--dim)}
+
+/* ===== 6. Telefon: alles untereinander in voller Breite ===== */
+@media(max-width:640px){
+  .kacheln{grid-template-columns:1fr}
+  .zeile{grid-template-columns:1fr auto}
+  .zeile .spur{grid-column:1 / -1;grid-row:2}
+}
+</style>
+</head>
+<body>
+<div class="w">
+
+  <div class="top">
+    <span class="logo">☕</span>
+    <span class="firma">BohnenWerk GmbH<small>Vertrieb</small></span>
+    <a class="zurueck" href="index.html">← Startseite</a>
+  </div>
+
+  <h1>Vertriebs-Dashboard</h1>
+  <span class="stand"><span class="punkt"></span>Stand der Daten: <span id="stand">wird geladen …</span></span>
+
+  <div class="fehler" id="fehler">
+    <b>Die Zahlen konnten nicht geladen werden.</b>
+    <span id="fehlertext">Die Datei daten.json fehlt oder ist fehlerhaft.</span>
+  </div>
+
+  <div class="kacheln">
+    <div class="kachel"><div class="lab">Leads offen</div><div class="zahl" id="k-leads">–</div><div class="hint">Neu + Kontaktiert + Angebot</div></div>
+    <div class="kachel"><div class="lab">Wert offen</div><div class="zahl" id="k-wert">–</div><div class="hint">Summe der offenen Leads</div></div>
+    <div class="kachel"><div class="lab">Angebote</div><div class="zahl" id="k-angebote">–</div><div class="hint">warten auf Antwort</div></div>
+  </div>
+
+  <div class="box">
+    <h2>Leads je Status</h2>
+    <p class="unter">Balkenlänge nach Anzahl der Leads, rechts Anzahl und Summe in Euro</p>
+    <div id="balken"></div>
+    <div class="legende">
+      <span style="--c:var(--brand)">offen</span>
+      <span style="--c:var(--won)">gewonnen</span>
+      <span style="--c:var(--lost)">verloren</span>
+    </div>
+  </div>
+
+  <footer>Die Zahlen stehen in der Datei daten.json im selben Ordner. Diese Seite liest sie nur und rechnet die offenen Status zusammen. · Erfundene Firma für den Kurs PKI · Franklin Institut</footer>
+</div>
+
+<script>
+// ===== A. Welche Status gelten als "offen"? =====
+const OFFEN = ["Neu", "Kontaktiert", "Angebot"];
+const REIHENFOLGE = ["Neu", "Kontaktiert", "Angebot", "Gewonnen", "Verloren"];
+
+// ===== B. Euro-Format ohne Nachkommastellen, z. B. "2.330 €" =====
+const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
+// ===== C. Hilfsfunktion: Eintrag zu einem Status finden. Fehlt er, gilt 0. =====
+function eintrag(liste, status) {
+  const e = liste.find(x => String(x.Status).trim() === status);
+  return { anzahl: Number(e ? e.count_Name : 0) || 0, summe: Number(e ? e.sum_Wert : 0) || 0 };
+}
+
+// ===== D. daten.json laden: jedes Mal frisch, ohne Zwischenspeicher =====
+async function laden() {
+  try {
+    // "?t=..." macht die Adresse jedes Mal einzigartig, cache:"no-store" verbietet den Zwischenspeicher
+    const antwort = await fetch("daten.json?t=" + Date.now(), { cache: "no-store" });
+    if (!antwort.ok) throw new Error("Server meldet " + antwort.status + " für daten.json.");
+    const daten = await antwort.json();          // wirft einen Fehler, wenn das JSON kaputt ist
+    if (!Array.isArray(daten.status)) throw new Error("In daten.json fehlt die Liste „status“.");
+    anzeigen(daten);
+  } catch (fehler) {
+    document.getElementById("fehler").style.display = "block";
+    document.getElementById("fehlertext").textContent =
+      fehler.message + " Bitte die Datei im Repository prüfen und die Seite neu laden.";
+    document.getElementById("stand").textContent = "nicht verfügbar";
+  }
+}
+
+// ===== E. Zahlen ausrechnen und in die Seite schreiben =====
+function anzeigen(daten) {
+  const liste = daten.status;
+
+  // Kacheln: Summe der drei offenen Status
+  let leads = 0, wert = 0;
+  OFFEN.forEach(s => { const e = eintrag(liste, s); leads += e.anzahl; wert += e.summe; });
+  document.getElementById("k-leads").textContent = leads;
+  document.getElementById("k-wert").textContent = euro.format(wert);
+  document.getElementById("k-angebote").textContent = eintrag(liste, "Angebot").anzahl;
+  document.getElementById("stand").textContent = daten.stand || "unbekannt";
+
+  // Balken: bekannte Status in fester Reihenfolge, unbekannte hinten anhängen
+  const alle = [...REIHENFOLGE];
+  liste.forEach(x => { const s = String(x.Status).trim(); if (!alle.includes(s)) alle.push(s); });
+  const max = Math.max(1, ...alle.map(s => eintrag(liste, s).anzahl));
+
+  const ziel = document.getElementById("balken");
+  ziel.innerHTML = "";
+  alle.forEach(s => {
+    const e = eintrag(liste, s);
+    const art = OFFEN.includes(s) ? "offen" : (s === "Gewonnen" ? "gewonnen" : "verloren");
+    const zeile = document.createElement("div");
+    zeile.className = "zeile " + art;
+    zeile.innerHTML =
+      '<div class="name"></div>' +
+      '<div class="spur"><div class="balken"></div></div>' +
+      '<div class="werte"><b>' + e.anzahl + '</b> ' + (e.anzahl === 1 ? "Lead" : "Leads") + ' · ' + euro.format(e.summe) + '</div>';
+    zeile.querySelector(".name").innerHTML = "";
+    zeile.querySelector(".name").append(s);
+    const tag = document.createElement("em"); tag.textContent = art; zeile.querySelector(".name").append(tag);
+    ziel.append(zeile);
+    // Balken kurz verzögert setzen, damit er sichtbar "wächst"
+    requestAnimationFrame(() => { zeile.querySelector(".balken").style.width = (e.anzahl / max * 100) + "%"; });
+  });
+}
+
+laden();
+</script>
+</body>
+</html>
